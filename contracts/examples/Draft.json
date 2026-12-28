@@ -1,0 +1,30 @@
+{
+  "task_id": "T01",
+  "requirements": [
+    {
+      "requirement_id": "FR-01",
+      "type": "FR",
+      "role": "商品运营",
+      "description": "排除已用作主图的候选图",
+      "evidence_ids": [
+        "EV01"
+      ],
+      "acceptance": "图甲已作主图，只有图乙可用时选图乙。移除乙后提示缺图。",
+      "confirmed": false
+    }
+  ],
+  "issues": [
+    {
+      "issue_id": "I01",
+      "kind": "ambiguity",
+      "question": "“下面”指什么？",
+      "evidence_ids": [
+        "EV01"
+      ],
+      "requirement_ids": [
+        "FR-01"
+      ],
+      "status": "open"
+    }
+  ]
+}

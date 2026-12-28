@@ -1,0 +1,6 @@
+{
+  "code": "STALE_REVISION",
+  "message": "任务已被更新，请读取最新修订号",
+  "request_id": "R01",
+  "retryable": false
+}

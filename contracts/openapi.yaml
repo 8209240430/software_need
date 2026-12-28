@@ -1,0 +1,1831 @@
+openapi: 3.1.0
+info:
+  title: ReqMind 五人接口约定
+  version: 1.0.0
+  description: 设计契约。未提供运行中的服务，地址仅供联调约定。
+servers:
+- url: /api/v1
+tags:
+- name: A
+  description: 知识库与 AI Agent
+- name: B
+  description: 平台、界面及模型网关
+- name: C
+  description: 需求抽取、分析与规划
+- name: D
+  description: 审核、文档与追踪
+- name: E
+  description: 电商文案及图片处理
+paths:
+  /files:
+    post:
+      tags:
+      - B
+      summary: 登记单个文件
+      operationId: post_files
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileRef'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+  /files/{file_id}:
+    get:
+      tags:
+      - B
+      summary: 按授权读取文件
+      operationId: get_files_file_id
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /tasks:
+    post:
+      tags:
+      - B
+      summary: 创建任务
+      operationId: post_tasks
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+  /tasks/{task_id}:
+    get:
+      tags:
+      - B
+      summary: 查看任务快照
+      operationId: get_tasks_task_id
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /tasks/{task_id}/events:
+    get:
+      tags:
+      - B
+      summary: 查看脱敏事件
+      operationId: get_tasks_task_id_events
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /model/invoke:
+    post:
+      tags:
+      - B
+      summary: 内部模型网关
+      operationId: post_model_invoke
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelOut'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelIn'
+  /sandbox/submissions:
+    post:
+      tags:
+      - B
+      summary: 测试页接收授权文案
+      operationId: post_sandbox_submissions
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+  /tasks/{task_id}/commands:
+    post:
+      tags:
+      - A
+      summary: 驱动工作流
+      operationId: post_tasks_task_id_commands
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /knowledge/index:
+    post:
+      tags:
+      - A
+      summary: 建库或更新索引
+      operationId: post_knowledge_index
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexResult'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IndexRequest'
+  /knowledge/search:
+    post:
+      tags:
+      - A
+      summary: 查证并返回引文
+      operationId: post_knowledge_search
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Query'
+  /requirements/extract:
+    post:
+      tags:
+      - C
+      summary: 抽取候选需求
+      operationId: post_requirements_extract
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractIn'
+  /requirements/analyze:
+    post:
+      tags:
+      - C
+      summary: 分析问题与澄清
+      operationId: post_requirements_analyze
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Draft'
+  /requirements/plan:
+    post:
+      tags:
+      - C
+      summary: 排序与版本规划
+      operationId: post_requirements_plan
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Draft'
+  /tasks/{task_id}/review:
+    post:
+      tags:
+      - D
+      summary: 内部审核并决定是否发布
+      operationId: post_tasks_task_id_review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /tasks/{task_id}/releases/{version}:
+    get:
+      tags:
+      - D
+      summary: 读取已批准版本
+      operationId: get_tasks_task_id_releases_version
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Release'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /tasks/{task_id}/releases/{version}/documents/{kind}:
+    get:
+      tags:
+      - D
+      summary: 导出文档或附件
+      operationId: get_tasks_task_id_releases_version_documents_kind
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - analysis
+          - prd
+          - srs
+          - requirements
+          - tests
+          - matrix
+          - changes
+  /tasks/{task_id}/results:
+    post:
+      tags:
+      - D
+      summary: 记录测试执行结果
+      operationId: post_tasks_task_id_results
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestResult'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /tasks/{task_id}/changes:
+    post:
+      tags:
+      - D
+      summary: 发起变更
+      operationId: post_tasks_task_id_changes
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Change'
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /business/excel:
+    post:
+      tags:
+      - E
+      summary: 解析样表
+      operationId: post_business_excel
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyBatch'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sheet'
+  /business/copy:
+    post:
+      tags:
+      - E
+      summary: 批量生成文案
+      operationId: post_business_copy
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyBatch'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyBatch'
+  /business/validate:
+    post:
+      tags:
+      - E
+      summary: 事实和合规校验
+      operationId: post_business_validate
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyBatch'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyBatch'
+  /business/images/preview:
+    post:
+      tags:
+      - E
+      summary: 识别与选图预览
+      operationId: post_business_images_preview
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageBatch'
+  /business/images/rename:
+    post:
+      tags:
+      - E
+      summary: 按已确认的预览输出副本
+      operationId: post_business_images_rename
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Output'
+        default:
+          description: 异常，状态码见五人接口规范
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rename'
+components:
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - request_id
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        field:
+          type: string
+          minLength: 1
+        retryable:
+          type: boolean
+    Source:
+      type: object
+      additionalProperties: false
+      required:
+      - source_id
+      - kind
+      - title
+      - locator
+      - version
+      - owner
+      - permission
+      - recorded_at
+      - simulated
+      properties:
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        kind:
+          type: string
+          enum:
+          - brief
+          - interview
+          - sheet
+          - image
+          - log
+          - other
+        title:
+          type: string
+          minLength: 1
+        locator:
+          type: string
+          minLength: 1
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        owner:
+          type: string
+          minLength: 1
+        permission:
+          type: string
+          minLength: 1
+        recorded_at:
+          type: string
+          format: date-time
+        simulated:
+          type: boolean
+        text:
+          type: string
+          minLength: 1
+        file_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        basis:
+          type: string
+          minLength: 1
+      anyOf:
+      - required:
+        - text
+      - required:
+        - file_id
+    FileRef:
+      type: object
+      additionalProperties: false
+      required:
+      - file_id
+      - name
+      - media_type
+      properties:
+        file_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+        media_type:
+          type: string
+          minLength: 1
+    Upload:
+      type: object
+      additionalProperties: false
+      required:
+      - file
+      properties:
+        file:
+          type: string
+          format: binary
+    TaskCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - question
+      - sources
+      properties:
+        title:
+          type: string
+          minLength: 1
+        question:
+          type: string
+          minLength: 1
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          minItems: 1
+    TaskState:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - revision
+      - status
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - ready
+          - running
+          - needs_evidence
+          - needs_answer
+          - needs_review
+          - failed
+          - complete
+        next_step:
+          type: string
+          enum:
+          - ingest
+          - index
+          - retrieve
+          - extract
+          - analyze
+          - plan
+          - review
+          - verify
+        pending:
+          type: string
+          minLength: 1
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        issue_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+    Command:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - action
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        action:
+          type: string
+          enum:
+          - step
+          - run
+          - supplement
+          - answer
+          - approve
+          - reject
+          - retry
+        step:
+          type: string
+          enum:
+          - ingest
+          - index
+          - retrieve
+          - extract
+          - analyze
+          - plan
+          - review
+          - verify
+        source:
+          $ref: '#/components/schemas/Source'
+        issue_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        text:
+          type: string
+          minLength: 1
+        reviewer:
+          type: string
+          minLength: 1
+          maxLength: 128
+      allOf:
+      - if:
+          properties:
+            action:
+              const: step
+        then:
+          required:
+          - step
+      - if:
+          properties:
+            action:
+              const: supplement
+        then:
+          required:
+          - source
+      - if:
+          properties:
+            action:
+              const: answer
+        then:
+          required:
+          - issue_id
+          - text
+      - if:
+          properties:
+            action:
+              const: approve
+        then:
+          required:
+          - reviewer
+      - if:
+          properties:
+            action:
+              const: reject
+        then:
+          required:
+          - reviewer
+          - text
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+      - event_id
+      - task_id
+      - step
+      - tool
+      - at
+      - status
+      - elapsed_ms
+      - request_id
+      - input
+      - output
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        step:
+          type: string
+          enum:
+          - ingest
+          - index
+          - retrieve
+          - extract
+          - analyze
+          - plan
+          - review
+          - verify
+        tool:
+          type: string
+          minLength: 1
+        at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+          - paused
+        elapsed_ms:
+          type: integer
+          minimum: 0
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        input:
+          type: object
+        output:
+          type: object
+        branch:
+          type: string
+          minLength: 1
+        model:
+          type: string
+          minLength: 1
+        endpoint:
+          type: string
+          minLength: 1
+        agent:
+          type: string
+          minLength: 1
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    ModelIn:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - agent
+      - prompt
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        agent:
+          type: string
+          minLength: 1
+        prompt:
+          type: string
+          minLength: 1
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        file_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    ModelOut:
+      type: object
+      additionalProperties: false
+      required:
+      - request_id
+      - mode
+      - model
+      - content
+      - elapsed_ms
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        mode:
+          type: string
+          enum:
+          - mock
+          - live
+        model:
+          type: string
+          minLength: 1
+        content:
+          type: string
+        elapsed_ms:
+          type: integer
+          minimum: 0
+    IndexRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - sources
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          minItems: 1
+        withdraw_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    IndexResult:
+      type: object
+      additionalProperties: false
+      required:
+      - index_id
+      - indexed
+      - failed_ids
+      properties:
+        index_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        indexed:
+          type: integer
+          minimum: 0
+        failed_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    Query:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - index_id
+      - question
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        index_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        question:
+          type: string
+          minLength: 1
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 5
+    Evidence:
+      type: object
+      additionalProperties: false
+      required:
+      - evidence_id
+      - source_id
+      - source_version
+      - locator
+      - quote
+      - score
+      properties:
+        evidence_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        source_version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        locator:
+          type: string
+          minLength: 1
+        quote:
+          type: string
+          minLength: 1
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+    SearchResult:
+      type: object
+      additionalProperties: false
+      required:
+      - evidence
+      - missing
+      properties:
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        missing:
+          type: boolean
+        answer:
+          type: string
+          minLength: 1
+        follow_up:
+          type: string
+          minLength: 1
+    Answer:
+      type: object
+      additionalProperties: false
+      required:
+      - issue_id
+      - text
+      properties:
+        issue_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        text:
+          type: string
+          minLength: 1
+    ExtractIn:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - question
+      - evidence
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        question:
+          type: string
+          minLength: 1
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          minItems: 1
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Answer'
+    Quality:
+      type: object
+      additionalProperties: false
+      required:
+      - condition
+      - metric
+      - threshold
+      - method
+      - basis
+      properties:
+        condition:
+          type: string
+          minLength: 1
+        metric:
+          type: string
+          minLength: 1
+        threshold:
+          type: string
+          minLength: 1
+        method:
+          type: string
+          minLength: 1
+        basis:
+          type: string
+          minLength: 1
+    Requirement:
+      type: object
+      additionalProperties: false
+      required:
+      - requirement_id
+      - type
+      - role
+      - description
+      - evidence_ids
+      - acceptance
+      - confirmed
+      properties:
+        requirement_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        type:
+          type: string
+          enum:
+          - FR
+          - NFR
+          - BR
+        role:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 1
+        acceptance:
+          type: string
+          minLength: 1
+        confirmed:
+          type: boolean
+        quality:
+          $ref: '#/components/schemas/Quality'
+        constraints:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        dependencies:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        impact:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        interpretation:
+          type: string
+          minLength: 1
+        priority:
+          type: string
+          enum:
+          - must
+          - should
+          - could
+          - wont
+        rationale:
+          type: string
+          minLength: 1
+        test_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+      allOf:
+      - if:
+          properties:
+            type:
+              const: NFR
+        then:
+          required:
+          - quality
+    Issue:
+      type: object
+      additionalProperties: false
+      required:
+      - issue_id
+      - kind
+      - question
+      - evidence_ids
+      - requirement_ids
+      - status
+      properties:
+        issue_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        kind:
+          type: string
+          enum:
+          - duplicate
+          - ambiguity
+          - missing
+          - conflict
+          - dependency
+          - risk
+        question:
+          type: string
+          minLength: 1
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        requirement_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        status:
+          type: string
+          enum:
+          - open
+          - resolved
+        answer:
+          type: string
+          minLength: 1
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        reason:
+          type: string
+          minLength: 1
+    Draft:
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - requirements
+      - issues
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requirement'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        resource_limit:
+          type: string
+          minLength: 1
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - reviewer
+      - decision
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        reviewer:
+          type: string
+          minLength: 1
+          maxLength: 128
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+        reason:
+          type: string
+          minLength: 1
+      allOf:
+      - if:
+          properties:
+            decision:
+              const: reject
+        then:
+          required:
+          - reason
+    Trace:
+      type: object
+      additionalProperties: false
+      required:
+      - requirement_id
+      - evidence_ids
+      - test_id
+      - expected
+      - verdict
+      properties:
+        requirement_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 1
+        test_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        expected:
+          type: string
+          minLength: 1
+        actual:
+          type: string
+          minLength: 1
+        verdict:
+          type: string
+          enum:
+          - pending
+          - passed
+          - failed
+        document_refs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    Release:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - task_id
+      - approved_at
+      - reviewer
+      - requirements
+      - traces
+      properties:
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        approved_at:
+          type: string
+          format: date-time
+        reviewer:
+          type: string
+          minLength: 1
+          maxLength: 128
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requirement'
+          minItems: 1
+        traces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trace'
+    TestResult:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - version
+      - test_id
+      - actual
+      - verdict
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        test_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        actual:
+          type: string
+          minLength: 1
+        verdict:
+          type: string
+          enum:
+          - passed
+          - failed
+        attachment_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    Change:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - version
+      - feedback
+      - requirement_ids
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        feedback:
+          type: string
+          minLength: 1
+        requirement_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 1
+    Task:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - input
+      properties:
+        state:
+          $ref: '#/components/schemas/TaskState'
+        input:
+          $ref: '#/components/schemas/TaskCreate'
+        index_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        search:
+          $ref: '#/components/schemas/SearchResult'
+        draft:
+          $ref: '#/components/schemas/Draft'
+        release:
+          $ref: '#/components/schemas/Release'
+    Sheet:
+      type: object
+      additionalProperties: false
+      required:
+      - file_id
+      - batch_id
+      properties:
+        file_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        batch_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+    CopyRow:
+      type: object
+      additionalProperties: false
+      required:
+      - row
+      - original
+      - status
+      properties:
+        row:
+          type: integer
+          minimum: 2
+        original:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - needs_info
+          - draft
+          - valid
+          - invalid
+          - submitted
+          - failed
+        copy_text:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+        receipt_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+    CopyBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - batch_id
+      - rows
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        batch_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CopyRow'
+          minItems: 1
+    Submission:
+      type: object
+      additionalProperties: false
+      required:
+      - batch_id
+      - row
+      - copy_text
+      - authorized
+      properties:
+        batch_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        row:
+          type: integer
+          minimum: 2
+        copy_text:
+          type: string
+          minLength: 50
+          maxLength: 65
+        authorized:
+          type: boolean
+    Receipt:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt_id
+      - duplicate
+      properties:
+        receipt_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        duplicate:
+          type: boolean
+    ImageInput:
+      type: object
+      additionalProperties: false
+      required:
+      - file_id
+      - relative_path
+      properties:
+        file_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        relative_path:
+          type: string
+          minLength: 1
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    ImageBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - batch_id
+      - images
+      properties:
+        task_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        batch_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImageInput'
+          minItems: 1
+        clarification:
+          type: string
+          minLength: 1
+    Mapping:
+      type: object
+      additionalProperties: false
+      required:
+      - file_id
+      - category
+      - target
+      properties:
+        file_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        category:
+          type: string
+          enum:
+          - yz
+          - yc
+          - ya
+          - yo
+          - yk
+          - yb
+          - o
+        target:
+          type: string
+          minLength: 1
+    Preview:
+      type: object
+      additionalProperties: false
+      required:
+      - preview_id
+      - mapping
+      - missing
+      - conflicts
+      properties:
+        preview_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        mapping:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mapping'
+        missing:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        conflicts:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    Rename:
+      type: object
+      additionalProperties: false
+      required:
+      - preview_id
+      - confirmed
+      properties:
+        preview_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        confirmed:
+          type: boolean
+    Output:
+      type: object
+      additionalProperties: false
+      required:
+      - created_ids
+      - skipped
+      - conflicts
+      properties:
+        created_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        skipped:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        conflicts:
+          type: array
+          items:
+            type: string
+            minLength: 1

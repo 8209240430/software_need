@@ -1,0 +1,11 @@
+{
+  "batch_id": "B02",
+  "rows": [
+    {
+      "row": 2,
+      "original": "coolmax",
+      "status": "needs_info",
+      "reason": "面料信息不足，须向客户补充核实"
+    }
+  ]
+}

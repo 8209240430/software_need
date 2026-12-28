@@ -1,0 +1,7 @@
+{
+  "revision": 4,
+  "version": "v1",
+  "test_id": "TC01",
+  "actual": "仿真示例：选中乙，去掉乙后返回缺图",
+  "verdict": "passed"
+}

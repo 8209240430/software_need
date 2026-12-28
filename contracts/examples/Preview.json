@@ -1,0 +1,12 @@
+{
+  "preview_id": "P01",
+  "mapping": [
+    {
+      "file_id": "F02",
+      "category": "yc",
+      "target": "yc.jpg"
+    }
+  ],
+  "missing": [],
+  "conflicts": []
+}

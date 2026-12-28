@@ -1,0 +1,14 @@
+{
+  "task_id": "T01",
+  "question": "颜色图能否复用主图？",
+  "evidence": [
+    {
+      "evidence_id": "EV01",
+      "source_id": "S01",
+      "source_version": "v1",
+      "locator": "颜色图规则第 1 行",
+      "quote": "颜色图不得选择已用于主图的图片，优先选择下面或者侧面的人物图。",
+      "score": 0.91
+    }
+  ]
+}

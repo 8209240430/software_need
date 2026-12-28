@@ -1,0 +1,20 @@
+{
+  "batch_id": "B01",
+  "images": [
+    {
+      "file_id": "F01",
+      "relative_path": "款式1/甲.jpg",
+      "tags": [
+        "person",
+        "used_yz"
+      ]
+    },
+    {
+      "file_id": "F02",
+      "relative_path": "款式1/乙.jpg",
+      "tags": [
+        "person"
+      ]
+    }
+  ]
+}

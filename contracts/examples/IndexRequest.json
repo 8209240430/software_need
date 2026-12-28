@@ -1,0 +1,18 @@
+{
+  "task_id": "T01",
+  "sources": [
+    {
+      "source_id": "S01",
+      "kind": "brief",
+      "title": "仿真选图说明",
+      "locator": "颜色图规则第 1 行",
+      "version": "v1",
+      "owner": "E",
+      "permission": "组内联调",
+      "recorded_at": "2026-12-28T08:00:00+08:00",
+      "simulated": true,
+      "basis": "依据课程任务书第 3 页改写",
+      "text": "颜色图不得选择已用于主图的图片，优先选择下面或者侧面的人物图。"
+    }
+  ]
+}

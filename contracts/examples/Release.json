@@ -1,0 +1,35 @@
+{
+  "task_id": "T01",
+  "version": "v1",
+  "approved_at": "2026-12-28T10:00:00+08:00",
+  "reviewer": "D",
+  "requirements": [
+    {
+      "requirement_id": "FR-01",
+      "type": "FR",
+      "role": "商品运营",
+      "description": "排除已用作主图的候选图",
+      "evidence_ids": [
+        "EV01"
+      ],
+      "acceptance": "图甲已作主图，只有图乙可用时选图乙。移除乙后提示缺图。",
+      "confirmed": true,
+      "priority": "must",
+      "rationale": "明确排重规则",
+      "test_ids": [
+        "TC01"
+      ]
+    }
+  ],
+  "traces": [
+    {
+      "requirement_id": "FR-01",
+      "evidence_ids": [
+        "EV01"
+      ],
+      "test_id": "TC01",
+      "expected": "图甲已作主图，只有图乙可用时选图乙。移除乙后提示缺图。",
+      "verdict": "pending"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "request_id": "R02",
+  "model": "example",
+  "mode": "mock",
+  "content": "联调样例，禁止复用主图",
+  "elapsed_ms": 50
+}
