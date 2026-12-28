@@ -1,8 +1,8 @@
-const $ = id => document.getElementById(id)
+import { createApp, computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef } from './vue.esm-browser.prod.js'
+
 const steps = {ingest:'导入',index:'治理建库',retrieve:'检索',extract:'抽取',analyze:'澄清',plan:'排序',review:'审核',verify:'验证'}
 const labels = {ready:'待执行',running:'运行中',needs_answer:'等待澄清',needs_review:'等待审核',needs_evidence:'补充证据',failed:'执行失败',complete:'已完成'}
 const pretty = x => JSON.stringify(x,null,2)
-let config, task, logs=[], busy=false, timer
 async function api(path, data) {
   const form = data instanceof FormData
   const response = await fetch('/api/v1/'+path, data===undefined ? {} : {
@@ -12,141 +12,168 @@ async function api(path, data) {
   if(!response.ok) throw Error([out.message,out.field,out.request_id].filter(Boolean).join(' · '))
   return out
 }
-async function guard(fn, target=$('error')){
-  if(busy)return
-  busy=true
-  target.textContent=''
-  try{await fn()}catch(e){target.textContent=e.message}finally{busy=false}
-}
-function add(parent, tag, text){
-  const node=document.createElement(tag)
-  node.textContent=text
-  parent.append(node)
-  return node
-}
-function action(label, fn, primary=false){
-  const btn=add($('actions'),'button',label)
-  if(primary)btn.className='primary'
-  btn.onclick=()=>guard(fn)
-}
-function render(){
-  const s=task.state
-  $('title').textContent=task.input.title
-  $('question').textContent=task.input.question
-  $('meta').textContent=s.task_id+'　/　修订 '+s.revision+'　/　'+labels[s.status]+(s.version?' · '+s.version:'')
-  $('snapshot').textContent=pretty(task)
-  $('pending').textContent=s.pending || (s.next_step?'下一步 · '+steps[s.next_step]:'流程结束，请核对测试结果')
-  for(const id of ['steps','actions','events'])$(id).replaceChildren()
-  const send=async(action,extra={})=>{
-    await api('tasks/'+s.task_id+'/commands',{revision:s.revision,action,...extra})
-    await refresh(s.task_id)
+
+const EventList = {
+  template: '#events-template',
+  props: { logs: { type: Array, required: true } },
+  setup(props) {
+    return { steps, pretty, newest: computed(() => [...props.logs].reverse()) }
   }
-  Object.entries(steps).forEach(([key,name],i)=>{
-    const btn=add($('steps'),'button','0'+(i+1)+' '+name)
-    if(s.next_step===key)btn.className='current'
-    btn.disabled=s.status!=='ready'||s.next_step!==key
-    btn.onclick=()=>guard(()=>send('step',{step:key}))
-  })
-  if(s.status==='ready'){
-    action('一键运行',()=>send('run'),true)
-    if(config.demo)action('模拟一次失败',()=>send('fail_demo'))
-  }
-  if(s.status==='failed')action('重试',()=>send('retry'),true)
-  if(s.status==='needs_evidence')action('补充材料',()=>{
-    const raw=prompt('填写 Source JSON',pretty(config.sample.sources[0]))
-    if(raw)return send('supplement',{source:JSON.parse(raw)})
-  })
-  if(s.status==='needs_answer')action('提交澄清',()=>{
-    const text=prompt(s.pending)
-    if(text?.trim())return send('answer',{issue_id:s.issue_id,text})
-  },true)
-  if(s.status==='needs_review'){
-    for(const a of ['approve','reject'])action(a==='approve'?'批准':'退回',()=>{
-      const reviewer=prompt('审核人')
-      if(!reviewer?.trim())return
-      if(a==='approve')return send(a,{reviewer})
-      const text=prompt('退回原因')
-      if(text?.trim())return send(a,{reviewer,text})
-    },a==='approve')
-  }
-  const results=$('results')
-  results.replaceChildren()
-  for(const [key,name] of Object.entries(steps)){
-    const items=logs.filter(log=>log.step===key)
-    const d=add(results,'details','')
-    add(d,'summary',name+' · '+(items.length?items.length+' 条记录':'暂无记录'))
-    for(const item of items)add(d,'pre',pretty(item.output))
-  }
-  for(const log of [...logs].reverse()){
-    const d=add($('events'),'details','')
-    add(d,'summary',[new Date(log.at).toLocaleTimeString(),steps[log.step],log.tool,log.status,log.elapsed_ms+' ms'].join(' · '))
-    add(d,'pre',pretty(log))
-  }
-  if(!logs.length)add($('events'),'p','执行步骤后，可展开查看脱敏请求和响应。')
-  clearTimeout(timer)
-  if(s.status==='running')timer=setTimeout(()=>guard(()=>refresh(s.task_id)),2000)
-  window.dispatchEvent(new CustomEvent('reqmind:task',{detail:structuredClone(task)}))
 }
-async function refresh(id){
-  const list=await api('tasks')
-  $('recent').replaceChildren()
-  for(const row of list)$('recent').add(new Option(row.title+' · '+row.task_id.slice(0,8),row.task_id))
-  if(!list.length)return
-  if(!list.some(x=>x.task_id===id))id=list[0].task_id
-  $('recent').value=id
-  localStorage.setItem('reqmind',id)
-  task=await api('tasks/'+id)
-  logs=await api('tasks/'+id+'/events')
-  render()
+
+const options = {
+  ready: [['run','一键运行'], ['fail_demo','模拟一次失败']],
+  failed: [['retry','重试']],
+  needs_evidence: [['supplement','补充材料']],
+  needs_answer: [['answer','提交澄清']],
+  needs_review: [['approve','批准'], ['reject','退回']]
 }
-$('refresh').onclick=$('recent').onchange=()=>guard(()=>refresh($('recent').value))
-$('new').onclick=()=>$('create').showModal()
-$('sandbox').onclick=()=>$('sheet').showModal()
-document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
-for(const id of ['taskForm','submission']){
-  const form=$(id), output=form.querySelector('output')
-  form.onsubmit=e=>{
-    e.preventDefault()
-    guard(async()=>{
-      const data=Object.fromEntries(new FormData(form))
-      if(id==='submission'){
-        data.row=Number(data.row)
-        data.authorized=!!data.authorized
-        const receipt=await api('sandbox/submissions',data)
-        output.textContent=(receipt.duplicate?'重复提交，原回执 ':'已接收 ')+receipt.receipt_id
+
+createApp({
+  components: { EventList },
+  setup() {
+    const task = shallowRef(null)
+    const logs = shallowRef([])
+    const recent = shallowRef([])
+    const config = shallowRef({})
+    const busy = ref(false)
+    const error = ref('')
+    const feedback = ref('')
+    const create = ref(null)
+    const sheet = ref(null)
+    const file = ref(null)
+    const draft = reactive({ title:'', question:'', sources:'' })
+    const copy = reactive({ batch_id:'', row:2, copy_text:'', authorized:false })
+    const state = computed(() => task.value?.state || {})
+    const grouped = computed(() => Object.fromEntries(
+      Object.keys(steps).map(key => [key,logs.value.filter(evt => evt.step === key)])
+    ))
+    const pending = computed(() => {
+      if (!task.value) return '等待创建任务'
+      const s = state.value
+      return s.pending || (s.next_step ? '下一步 · '+steps[s.next_step] : '流程结束，请核对测试结果')
+    })
+    const actions = computed(() => (options[state.value.status] || [])
+      .filter(([key]) => key !== 'fail_demo' || config.value.demo)
+      .map(([action,name],i) => ({ action, name, primary:i===0 })))
+
+    let timer
+    async function guard(fn, modal=false) {
+      if (busy.value) return
+      busy.value = true
+      const message = modal ? feedback : error
+      message.value = ''
+      try {
+        await fn()
+      } catch (e) {
+        message.value = e.message
+      } finally {
+        busy.value = false
+        clearTimeout(timer)
+        if (state.value.status === 'running') {
+          timer = setTimeout(() => guard(() => refresh(state.value.task_id)),2000)
+        }
+      }
+    }
+
+    async function refresh(id) {
+      const list = await api('tasks')
+      recent.value = list
+      if (!list.length) {
+        task.value = null
+        logs.value = []
         return
       }
-      data.sources=JSON.parse(data.sources)
-      if(data.file.size){
-        const upload=new FormData()
-        upload.append('file',data.file)
-        data.sources[0].file_id=(await api('files',upload)).file_id
+      if (!list.some(item => item.task_id === id)) id = list[0].task_id
+      const [snapshot, events] = await Promise.all([api('tasks/'+id), api('tasks/'+id+'/events')])
+      task.value = snapshot
+      logs.value = events
+      localStorage.setItem('reqmind',id)
+      await nextTick()
+      window.dispatchEvent(new CustomEvent('reqmind:task',{detail:structuredClone(snapshot)}))
+    }
+
+    function command(action, extra={}) {
+      const {task_id,revision} = state.value
+      return guard(async () => {
+        await api('tasks/'+task_id+'/commands',{revision,action,...extra})
+        await refresh(task_id)
+      })
+    }
+
+    function act(action) {
+      const s = state.value
+      if (action === 'supplement') {
+        const example = {...config.value.sample.sources[0],source_id:'S-'+Date.now()}
+        const raw = prompt('填写 Source JSON',pretty(example))
+        if (!raw) return
+        try { return command(action,{source:JSON.parse(raw)}) }
+        catch { error.value = '请检查来源 JSON 格式' }
+        return
       }
-      delete data.file
-      const created=await api('tasks',data)
-      $('create').close()
-      form.elements.file.value=''
-      await refresh(created.state.task_id)
-    },output)
+      if (action === 'answer') {
+        const text = prompt(s.pending)?.trim()
+        if (text) return command(action,{issue_id:s.issue_id,text})
+        return
+      }
+      if (action === 'approve' || action === 'reject') {
+        const reviewer = prompt('审核人')?.trim()
+        if (!reviewer) return
+        if (action === 'approve') return command(action,{reviewer})
+        const text = prompt('退回原因')?.trim()
+        if (text) return command(action,{reviewer,text})
+        return
+      }
+      return command(action)
+    }
+
+    function openDialog(dialog) {
+      feedback.value = ''
+      dialog.showModal()
+    }
+
+    async function createTask() {
+      const sources = JSON.parse(draft.sources)
+      if (!Array.isArray(sources) || !sources[0]) throw Error('请至少填写一条来源')
+      const attachment = file.value.files[0]
+      if (attachment) {
+        const upload = new FormData()
+        upload.append('file',attachment)
+        sources[0].file_id = (await api('files',upload)).file_id
+      }
+      const created = await api('tasks',{...draft,sources})
+      file.value.value = ''
+      create.value.close()
+      try { await refresh(created.state.task_id) }
+      catch (e) { error.value = '任务已创建，请刷新。'+e.message }
+    }
+
+    async function submitCopy() {
+      const receipt = await api('sandbox/submissions',copy)
+      feedback.value = (receipt.duplicate?'重复提交，原回执 ':'已接收 ')+receipt.receipt_id
+    }
+
+    function exportLogs() {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([pretty(logs.value)],{type:'application/json'}))
+      link.download = state.value.task_id+'.json'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href),1000)
+    }
+
+    onMounted(() => guard(async () => {
+      config.value = await api('platform')
+      const sample = config.value.sample
+      Object.assign(draft,{...sample,sources:pretty(sample.sources)})
+      for (const name of config.value.modules) {
+        try { await import('/ui/modules/'+name+'/entry.js') }
+        catch { error.value = '界面模块加载失败 · '+name }
+      }
+      await refresh(localStorage.getItem('reqmind'))
+    }))
+    onUnmounted(() => clearTimeout(timer))
+    return { config, steps, labels, task, logs, recent, state, pending, actions, grouped,
+      busy, error, feedback, create, sheet, file, draft, copy, pretty, guard, refresh,
+      act, command, openDialog, createTask, submitCopy, exportLogs }
   }
-}
-$('export').onclick=()=>{
-  if(!task)return
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([pretty(logs)],{type:'application/json'}))
-  link.download=task.state.task_id+'.json'
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
-}
-guard(async()=>{
-  config=await api('platform')
-  $('mode').textContent=config.demo?'模拟联调 · mock':'正式接口'
-  for(const name of config.modules){
-    try{await import('/ui/modules/'+name+'/entry.js')}
-    catch{ $('error').textContent='界面模块加载失败 · '+name }
-  }
-  const fields=$('taskForm').elements
-  for(const key of ['title','question'])fields[key].value=config.sample[key]
-  fields.sources.value=pretty(config.sample.sources)
-  await refresh(localStorage.getItem('reqmind'))
-})
+}).mount('#app')
