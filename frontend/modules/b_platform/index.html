@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReqMind · 需求工作台</title>
+<link rel="stylesheet" href="/ui/modules/b_platform/style.css">
+<header><strong>◩　ReqMind</strong><span>需求分析工作台</span><small id="mode"></small><button id="sandbox">测试填报</button></header>
+<main>
+<nav><select id="recent" aria-label="历史任务"></select><button id="refresh">刷新</button><button class="primary" id="new">＋ 新建任务</button></nav>
+<p id="error" role="alert"></p>
+<section><small id="meta">服装电商 / 项目一</small><h1 id="title">从一条业务规则开始</h1><p id="question">新建任务，录入材料或使用课程仿真样例。</p>
+<div id="steps"></div></section>
+<div class="split">
+<section><h2>当前操作</h2><p id="pending">等待创建任务</p>
+<div id="actions"></div><h2>步骤结果</h2><div id="results"></div><div id="extensions"></div>
+<details><summary>查看完整任务快照</summary><pre id="snapshot"></pre></details></section>
+<section><button id="export">导出 JSON</button><h2>通信日志</h2>
+<div id="events"></div></section>
+</div>
+</main>
+<dialog id="create"><form id="taskForm"><h2>新建任务</h2>
+<label>任务名称<input name="title" required></label><label>业务问题<input name="question" required></label>
+<label>来源清单 · JSON<textarea name="sources" rows="11" required></textarea></label>
+<label>为第一项来源附加文件<input type="file" name="file"></label>
+<p>预填内容为课程仿真样例。使用真实材料时请修改来源和 simulated 字段。</p>
+<output></output><button type="button" class="close">取消</button> <button class="primary">创建并打开</button></form></dialog>
+<dialog id="sheet"><form id="submission"><h2>文案测试填报</h2>
+<label>批次编号<input required name="batch_id"></label><label>Excel 行号<input name="row" type="number" min="2" value="2" required></label>
+<label>文案（50–65 字）<textarea required rows="5" name="copy_text"></textarea></label>
+<label><input type="checkbox" required name="authorized"> 已校验为 valid 且获授权</label>
+<output></output><button type="button" class="close">关闭</button> <button class="primary">提交</button></form></dialog>
+<script type="module" src="/ui/modules/b_platform/app.js"></script></html>
