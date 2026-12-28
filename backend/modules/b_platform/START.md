@@ -1,6 +1,6 @@
 # ReqMind 工作台 · B 组联调
 
-仓库根目录使用 Python 3.11 或 3.12。前端使用浏览器原生 ES 模块，离线运行不需要 npm。PowerShell 首次启动执行
+仓库根目录使用 Python 3.11 或 3.12。技术栈为 Vue 3 + FastAPI + SQLite。前端使用 Vue 3 组合式 API 和浏览器 ES 模块，无需安装 Node.js 或启动单独的前端服务。PowerShell 首次启动执行
 
 ```powershell
 python -m venv .venv
@@ -9,6 +9,10 @@ python -m venv .venv
 ```
 
 再次运行只需最后一行。打开 http://127.0.0.1:8000 ，按 Ctrl+C 停止。仅供单机课程联调，单进程运行。任务列表、日志和填报页由同一台电脑的使用者共享，不提供多用户隔离。不要公开部署或录入真实个人信息。
+
+## Vue 3 前端
+
+工作台位于 frontend/modules/b_platform。index.html 定义 Vue 模板，app.js 管理任务状态、接口调用和日志组件。随项目提供 npm 包 vue@3.5.32 中的 dist/vue.esm-browser.prod.js 和 MIT 授权文件 Vue-LICENSE.txt。两者均来自该版本发行包，更新时请一并替换。各组员可在自己的 entry.js 中从 ../b_platform/vue.esm-browser.prod.js 导入 createApp，在 #extensions 下创建独立挂载点。
 
 ## 演示与验收
 
